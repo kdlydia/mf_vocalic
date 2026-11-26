@@ -1,5 +1,5 @@
 {
-  "description": "Records the voice through a buffer pipeline and splits it into vowel and consonant streams on the GPU.",
+  "description": "Splits a recorded voice into its speech, its vowels and its consonants with MayaFlux's speech networks, and loops the vowels and consonants with a level and speed each.",
   "licence": "GPLv3",
   "min_version": "1.0.0",
   "name": "mf_vocalic",

@@ -28,3 +28,55 @@ The player now normalises each stream to a 0.9 peak (takes were too quiet).
 
 Next: try live mode and the split on real speech; tune voicing and the vowel floor.
 
+## 2026-11-11
+
+New nightly: main `12aaf8aa` merged develop (tensor stack, `IntervalExtractor`, `PhonemeAnalyzer`, `Kriya::record`). Two changes were needed to build against it:
+- A `Datum` carries its container in a typed facet now, so `result.container = input.container` became `result.facets = input.facets`.
+- `PipelineRecorder` is gone. Takes come from `MayaFlux::record` / `Kriya::record` in the app.
+
+The R261110 bench checked `record` on the real mic, at 48 kHz with a 512-sample block:
+- 3 s gave 144,384 frames, as expected. One all-zero block came at the very start; there were no repeats.
+- `record_into` through the same listener for 1 s gave 48,128 frames, as expected.
+- Stopping with `end()` at 0.7 s gave 66 blocks.
+
+So the gaps and repeats `PipelineRecorder` skipped don't happen with it. A recorded stream's `get_num_frames()` is its allocated size (it grows in powers of two), so `split_take` reads up to `get_write_head(0)`.
+
+The offline test now records a sine with `Kriya::record` in the test rig: the write head is exactly the cycles times the block, the error is zero, and `end()` stops the take. All tests pass.
+
+R261107 uses `MayaFlux::record` through a small `Takes` struct. Its input meter reads `VocalicGate::level()`, and its input settings moved to `mayaflux.json`.
+
+`IntervalScanner` in place of `VocalicTidy`: a new offline test runs 1,000 random raw label sequences (301,000 frames) through both. The scanner used two columns, vowel gated by voice, with lengths in frames.
+- It matches exactly with `min_run` = `min_vowel_frames` - 1 (9) and `min_gap` = `fill_gap_frames` (6). Every other pairing differs.
+- So a run *not longer than* `min_run` is dropped, as the CPU header says, and a gap of up to `min_gap` frames is bridged. The GPU extractor's header says "shorter than" for both.
+- In samples: `min_run` = 9 × hop and `min_gap` = 6 × hop.
+
+The ComputeMatrix rewrite is still uncommitted.
+
+## 2026-11-12
+
+Redone on MayaFlux's speech classes, speech first. Upstream's live harness (`speech.hpp`) showed the pattern: record with `record`, run `SpeechSegmenter`, play through a sampler.
+
+- **The module is now `VocalicSplitter`.** It converts a take to 16 kHz for `SpeechSegmenter` (Silero voice activity), maps the speech intervals back to the take, and joins the speech cut from the take as recorded, so it keeps 48 kHz. Each interval gets its voiced share and pitch.
+- **Removed:**
+  - the classifier, shaders and stages, the CPU twin, the grammar, the extractor, the live gate and the player;
+  - the ComputeMatrix rewrite.
+  The whole working tree before this, with the uncommitted rewrite, is in `../mf_vocalic-wip-20261112/`; the committed version is `ff7b471`.
+- **The crash.** `SpeechSegmenter` (like `VadAnalyzer` and `PhonemeAnalyzer`) aborted with "double free or corruption (out)" in release builds.
+  - Cause: MayaFlux is built with `-mavx -mavx2 -mfma` (`cmake/compiler_config.cmake`), but projects aren't, so Eigen's heap alignment differs, 32 bytes against 16. Its matrices are made in the library and freed in the project.
+  - Fixed here by adding the flags to the installed `MayaFluxConfig.cmake` with a local script, run after each nightly install (no longer needed since MayaFlux #186).
+- **Tests:** offline, 13 checks pass (record take, `take_samples`, `rescale`, `join`).
+- **R261107:** `VOCALIC_CHECK=1` split the nine saved takes in the engine at 3–441 ms each.
+
+Then the vowels and consonants:
+- **The split:** with the HuBERT weights, `VocalicSplitter` runs `PhonemeExtractor` once, with the `VOWELS` selection and the voicing gate.
+  - The vowels are its regions, trimmed to voiced stretches.
+  - The consonants are the non-vowel phonemes of its record, so HuBERT runs once.
+  - Both are cut from the 48 kHz take.
+- **The player:** `VocalicPlayer` is back, so R261107 keeps its old controls: record, the vowels <-> consonants balance, and the vowel and consonant speeds. The live toggle is gone with the live gate.
+- **First results:**
+  - 4.6 s for an 8 s take.
+  - Vowels and consonants cover much less than the speech: 2.2 s of 6.1 s on one take.
+  - Some takes give speech but no phonemes.
+
+Next: listen to how the split sounds on real speech; then the live mode again, or tune `trim_vowels` and the speech settings.
+
