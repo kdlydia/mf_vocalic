@@ -59,7 +59,7 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-Run `test/build/test_mf_vocalic` to see each check.
+The tests use GoogleTest. CMake takes an installed GTest package, or downloads the pinned 1.18.0 release when there is none, so building them without a network needs GTest installed. `ctest` runs each test on its own.
 
 These run offline, with no audio device or GPU:
 - a take from `Kriya::record` is whole and read up to its write head;
