@@ -54,10 +54,12 @@ player->speed(Kriya::VocalicPart::Consonants, 0.5);
 ## Tests
 
 ```sh
-cmake -G Ninja -B test/build -S test -DCMAKE_BUILD_TYPE=Release
-cmake --build test/build
-cd test/build && ./test_mf_vocalic
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
 ```
+
+Run `test/build/test_mf_vocalic` to see each check.
 
 These run offline, with no audio device or GPU:
 - a take from `Kriya::record` is whole and read up to its write head;

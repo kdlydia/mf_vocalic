@@ -9,6 +9,9 @@ enable_testing()
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif()
 
 add_compile_definitions(MAYAFLUX_PROJECT)
 
@@ -40,6 +43,11 @@ endif()
 file(GLOB_RECURSE _mf_vocalic_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/../src/*.cpp"
 )
+if(NOT _mf_vocalic_sources)
+    set(_mf_vocalic_empty_source "${CMAKE_CURRENT_BINARY_DIR}/empty_module.cpp")
+    file(WRITE "${_mf_vocalic_empty_source}" "")
+    list(APPEND _mf_vocalic_sources "${_mf_vocalic_empty_source}")
+endif()
 
 add_library(mf_vocalic OBJECT ${_mf_vocalic_sources})
 
@@ -64,6 +72,18 @@ add_executable(test_mf_vocalic
 
 target_precompile_headers(test_mf_vocalic REUSE_FROM mf_vocalic)
 target_link_libraries(test_mf_vocalic PRIVATE mf_vocalic MayaFlux::MayaFluxLib)
+
+if(WIN32)
+    # MayaFlux's imported targets expose their DLL locations to this expression.
+    # Place them beside the executable before CTest runs or discovers tests.
+    add_custom_command(TARGET test_mf_vocalic POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_RUNTIME_DLLS:test_mf_vocalic>
+            $<TARGET_FILE_DIR:test_mf_vocalic>
+        COMMAND_EXPAND_LISTS
+        VERBATIM
+    )
+endif()
 
 add_test(NAME mf_vocalic COMMAND test_mf_vocalic)
 
