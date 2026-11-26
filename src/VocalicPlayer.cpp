@@ -21,10 +21,10 @@ namespace {
 
 }
 
-VocalicPlayer::VocalicPlayer(std::shared_ptr<Buffers::BufferManager> manager, Vruta::TaskScheduler& scheduler,
+VocalicPlayer::VocalicPlayer(std::shared_ptr<Buffers::BufferManager> manager, std::shared_ptr<Vruta::TaskScheduler> scheduler,
     std::vector<uint32_t> channels)
     : m_manager(std::move(manager))
-    , m_scheduler(scheduler)
+    , m_scheduler(std::move(scheduler))
     , m_channels(std::move(channels))
 {
     m_block = m_manager->get_buffer_size(Buffers::ProcessingToken::AUDIO_BACKEND);

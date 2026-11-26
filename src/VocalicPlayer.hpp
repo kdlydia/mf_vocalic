@@ -25,7 +25,7 @@ enum class VocalicPart : uint8_t {
  */
 class VocalicPlayer {
 public:
-    VocalicPlayer(std::shared_ptr<Buffers::BufferManager> manager, Vruta::TaskScheduler& scheduler,
+    VocalicPlayer(std::shared_ptr<Buffers::BufferManager> manager, std::shared_ptr<Vruta::TaskScheduler> scheduler,
         std::vector<uint32_t> channels = { 0, 1 });
 
     void play(const std::shared_ptr<Kakshya::DynamicSoundStream>& vowels,
@@ -58,7 +58,7 @@ private:
     void retire(Voice& voice);
 
     std::shared_ptr<Buffers::BufferManager> m_manager;
-    Vruta::TaskScheduler& m_scheduler;
+    std::shared_ptr<Vruta::TaskScheduler> m_scheduler;
     std::vector<uint32_t> m_channels;
     uint32_t m_block { 512 };
 

@@ -26,7 +26,7 @@ The app records the take, loads the weights and plays the result:
 auto vad = get_io_manager()->load_tensors("data/tensors/silero/silero_vad_16k.safetensors");
 auto hubert = get_io_manager()->load_tensors("data/tensors/hubert_phoneme/hubert_base_phoneme_en.safetensors");
 Yantra::VocalicSplitter splitter(*vad, *hubert);   // or splitter(*vad) for speech only
-auto player = std::make_shared<Kriya::VocalicPlayer>(get_buffer_manager(), *get_scheduler());
+auto player = std::make_shared<Kriya::VocalicPlayer>(get_buffer_manager(), get_scheduler());
 
 auto take = std::make_shared<Kakshya::DynamicSoundStream>(Config::get_sample_rate(), 1);
 auto [pipeline, listener] = MayaFlux::record(take, 0, 8.0);
